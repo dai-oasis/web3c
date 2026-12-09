@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>⚔️ 3-Cushion</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none}
+body{background:#121820;color:#fff;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.screen{display:none;flex-direction:column;height:100%;padding:2%}
+.screen.active{display:flex}
+h1{text-align:center;font-size:1.45rem;margin-bottom:1.5%;color:#4ade80;flex-shrink:0}
+.lobby-container{display:flex;flex-direction:column;flex:1;gap:2%;justify-content:space-between}
+.box{background:#1e293b;padding:2.5%;border-radius:14px;border:1vw solid #475569;display:flex;flex-direction:column;justify-content:center}
+.plain-section{display:flex;flex-direction:column;justify-content:center;gap:6px}
+.box-title{font-size:0.9rem;color:#94a3b8;font-weight:900;margin-bottom:1%}
+.row{display:flex;gap:2%;align-items:stretch}
+input,select{width:100%;padding:10px;border-radius:12px;border:0.8vw solid #334155;background:#0f172a;color:#fff;font-size:1.2rem;font-weight:900}
+input[type="number"]{width:32%;text-align:center;color:#4ade80;font-size:1.4rem}
+.btn{border-radius:16px;font-weight:900;cursor:pointer;text-align:center}
+.btn:active{transform:scale(0.97)}
+.btn-save{background:#0284c7;color:#fff;border:none;padding:12px;font-size:1.1rem;margin-top:2%}
+.btn-create{width:100%;background:#22c55e;color:#052e16;border:1vw solid #15803d;font-size:1.85rem;padding:24px 10px}
+.join-row{display:flex;gap:2%;align-items:stretch}
+.join-input{width:42%!important;text-align:center;font-size:1.9rem!important;letter-spacing:3px}
+.btn-join{flex:1;background:#facc15;color:#0f172a;border:1vw solid #a16207;font-size:1.8rem;padding:22px 10px}
+.btn-stats{background:#334155;color:#f8fafc;border:1vw solid #64748b;padding:16px;font-size:1.3rem}
+.room-code-display{font-size:3.2rem;font-weight:900;text-align:center;color:#facc15;letter-spacing:8px;margin:4px 0}
+.player-preview{font-size:1.15rem;font-weight:900;text-align:center;padding:8px;background:#0f172a;border-radius:10px;margin-bottom:6px}
+.start-buttons{display:flex;flex-direction:column;gap:2.5%;flex:3.5}
+.btn-white-start{flex:1;background:#f8fafc;color:#0f172a;border:4vw solid #64748b;font-size:1.75rem}
+.btn-yellow-start{flex:1;background:#facc15;color:#0f172a;border:4vw solid #a16207;font-size:1.75rem}
+.header-info{display:flex;justify-content:space-between;align-items:center;font-size:0.95rem;color:#cbd5e1;padding-bottom:6px;border-bottom:1px solid #1e293b;font-weight:bold}
+.inning-badge{background:#1e293b;padding:4px 16px;border-radius:20px;color:#4ade80;font-size:1.65rem;font-weight:900;border:2px solid #334155}
+.players-area{display:flex;flex-direction:column;gap:6px;margin-top:6px;flex:1;justify-content:center}
+.player-card{display:flex;align-items:center;justify-content:space-between;background:#1e293b;border-radius:16px;padding:8px 12px;border:1.2vw solid transparent;opacity:0.55;flex:1;cursor:pointer;position:relative}
+.player-card.active-turn{border-color:#4ade80;opacity:1;background:#24334a;cursor:default}
+.player-card:not(.active-turn)::after{content:"タップで交代";position:absolute;bottom:6px;left:12px;font-size:0.75rem;color:#f97316;font-weight:bold;background:rgba(15,23,42,0.7);padding:2px 8px;border-radius:6px}
+.player-info{display:flex;flex-direction:column;justify-content:center;flex:1;overflow:hidden;padding-right:8px}
+.player-role{font-size:0.85rem;color:#94a3b8;font-weight:bold;margin-bottom:2px}
+.player-name{font-size:1.8rem;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.player-meta{font-size:0.92rem;color:#e2e8f0;font-weight:bold;margin-bottom:4px}
+.ext-dots{display:flex;align-items:center;gap:8px;font-size:0.9rem;color:#cbd5e1;font-weight:bold;min-height:20px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#38bdf8}
+.dot.used{background:#334155}
+.ball{width:136px;height:136px;flex-shrink:0;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:inset -12px -12px 24px rgba(0,0,0,0.45)}
+.ball-white{background:radial-gradient(circle at 35% 35%,#fff,#e2e8f0 60%,#94a3b8);color:#0f172a}
+.ball-yellow{background:radial-gradient(circle at 35% 35%,#fef08a,#facc15 60%,#ca8a04);color:#0f172a}
+.score-num{font-size:4.1rem;font-weight:900;line-height:0.95;letter-spacing:-2px}
+.target-num{font-size:1.1rem;font-weight:900;opacity:0.8;margin-top:2px}
+.timer-container{margin:2px 0;padding:4px 8px;background:#0f172a;border-radius:12px;border:1px solid #334155;display:flex;flex-direction:column;justify-content:center;flex-shrink:0}
+.timer-container.hidden{display:none}
+.timer-header{display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;margin-bottom:2px;font-weight:900}
+#timer-text{font-size:1.3rem;color:#4ade80}
+#timer-text.danger{color:#ef4444}
+.timer-bar-bg{width:100%;height:24px;background:#1e293b;border-radius:12px;overflow:hidden;border:2px solid #334155}
+.timer-bar-fill{height:100%;width:100%;background:#22c55e;transition:width 0.1s linear}
+.timer-bar-fill.danger{background:#ef4444}
+.controls{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;flex-shrink:0}
+.btn-score{grid-column:span 2;background:#22c55e;color:#052e16;font-size:2.1rem;font-weight:900;padding:20px;border:none}
+.btn-switch{background:#f97316;color:#fff;font-size:1.35rem;padding:16px;border:none}
+.btn-ext{background:#0284c7;color:#fff;font-size:1.25rem;padding:16px;border:none}
+.btn-ext:disabled{background:#334155;color:#64748b}
+.btn-sub{background:#334155;color:#e2e8f0;font-size:1.05rem;padding:12px;border:none}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat-card{background:#1e293b;padding:10px;border-radius:12px;text-align:center;border:1px solid #334155}
+.stat-label{font-size:0.78rem;color:#94a3b8;font-weight:bold}
+.stat-val{font-size:1.45rem;font-weight:900;color:#4ade80;margin-top:2px}
+.history-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.history-item{background:#1e293b;padding:12px;border-radius:12px;border-left:6px solid #64748b}
+.history-item.win{border-left-color:#22c55e}
+.history-item.lose{border-left-color:#ef4444}
+.hist-top{display:flex;justify-content:space-between;font-size:0.85rem;color:#94a3b8;margin-bottom:4px}
+.hist-main{display:flex;justify-content:space-between;align-items:center;font-size:1.15rem;font-weight:900}
+.hist-sub{font-size:0.85rem;color:#cbd5e1;margin-top:4px}
+.btn-danger-clear{background:#dc2626;color:#fff;border:none;padding:6px 12px;font-size:0.9rem;border-radius:10px;font-weight:bold;cursor:pointer}
+.result-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.92);z-index:9999;flex-direction:column;justify-content:center;align-items:center;padding:20px}
+.result-overlay.active{display:flex}
+@keyframes spinWin{0%{transform:scale(0.2) rotate(-720deg);opacity:0}70%{transform:scale(1.15) rotate(15deg);opacity:1}100%{transform:scale(1) rotate(0deg);opacity:1}}
+@keyframes floatWin{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.08)}}
+.win-text{font-size:6rem;font-weight:900;color:#facc15;text-shadow:0 0 30px rgba(250,204,21,0.8),0 6px 0 #a16207;animation:spinWin 1.1s cubic-bezier(0.2,0.8,0.2,1) forwards,floatWin 2s ease-in-out 1.1s infinite}
+.lose-text{font-size:5.2rem;font-weight:900;color:#94a3b8;text-shadow:0 4px 0 #334155}
+.result-sub{font-size:1.2rem;color:#e2e8f0;font-weight:bold;margin-top:16px;text-align:center}
+.tap-hint{font-size:0.95rem;color:#4ade80;margin-top:28px;font-weight:bold}
+.post-match-actions{display:none;flex-direction:column;gap:14px;width:100%;max-width:360px}
+.post-match-actions.active{display:flex}
+.btn-cont{background:#0284c7;color:#fff;padding:22px;font-size:1.5rem;border:none}
+.btn-end-save{background:#22c55e;color:#052e16;padding:22px;font-size:1.5rem;border:none}
+</style>
+</head>
+<body>
+<div id="lobby-screen" class="screen active">
+  <h1>⚔️ 3-Cushion Online</h1>
+  <div class="lobby-container">
+    <div class="box">
+      <div class="box-title">自分の登録名 / 現在の持ち点（ハンデ）</div>
+      <div class="row">
+        <input type="text" id="my-name" placeholder="名前">
+        <input type="number" id="my-target" value="25" min="1">
+      </div>
+      <button type="button" id="btn-save-profile" class="btn btn-save">💾 持ち点をクラウドに保存・更新</button>
+    </div>
+    <div class="plain-section">
+      <div class="row">
+        <select id="time-limit"><option value="0">制限時間なし</option><option value="30">30秒</option><option value="40" selected>40秒</option><option value="50">50秒</option></select>
+        <select id="ext-count"><option value="1">延長 1回</option><option value="2" selected>延長 2回</option><option value="3">延長 3回</option></select>
+      </div>
+      <button type="button" id="btn-create-room" class="btn btn-create">⚔️ 対戦ルームを作成</button>
+    </div>
+    <div class="plain-section">
+      <div class="join-row">
+        <input type="number" id="join-room-id" class="join-input" placeholder="0000">
+        <button type="button" id="btn-join-room" class="btn btn-join">⚔️ 入室する</button>
+      </div>
+    </div>
+    <button type="button" id="btn-open-stats" class="btn btn-stats">📊 自分の戦績・対戦履歴を見る</button>
+  </div>
+</div>
+
+<div id="waiting-screen" class="screen">
+  <h1>⚔️ ルーム待機室</h1>
+  <div class="box" style="margin-bottom:2%">
+    <div class="box-title" style="text-align:center">相手にこの4桁の番号を伝えてください</div>
+    <div id="display-room-id" class="room-code-display">----</div>
+    <div id="wait-p1" class="player-preview">あなた: 読み込み中...</div>
+    <div id="wait-p2" class="player-preview" style="color:#facc15">対戦相手: 入室待ち...</div>
+  </div>
+  <div id="banking-controls" class="start-buttons" style="display:none">
+    <button type="button" id="btn-start-me" class="btn btn-white-start">⚪️ 自分が【先攻】でスタート</button>
+    <button type="button" id="btn-start-opp" class="btn btn-yellow-start">🟡 相手が【先攻】でスタート</button>
+  </div>
+  <div id="guest-wait-msg" style="text-align:center;color:#94a3b8;font-weight:bold;margin:auto;display:none">ホストがスタートするのを待っています...</div>
+  <button type="button" id="btn-cancel-room" class="btn btn-sub" style="margin-top:2%">キャンセルして戻る</button>
+</div>
+<div id="game-screen" class="screen">
+  <div class="header-info">
+    <span id="rule-display">40秒ルール</span>
+    <span class="inning-badge">第 <span id="inning-num">1</span> / 25 イニング</span>
+    <button type="button" id="btn-quit" style="background:none;border:none;color:#94a3b8;text-decoration:underline;font-size:1rem;font-weight:bold">試合終了</button>
+  </div>
+  <div class="players-area">
+    <div id="card-me" class="player-card">
+      <div class="player-info">
+        <div id="role-me" class="player-role">先攻（白球）</div>
+        <div id="name-me" class="player-name">自分</div>
+        <div class="player-meta">AVE: <span id="ave-me">0.000</span> / HR: <span id="hr-me">0</span> / 達成: <span id="pct-me">0%</span></div>
+        <div class="ext-dots" id="ext-dots-me"></div>
+      </div>
+      <div id="ball-me" class="ball ball-white"><span id="score-me" class="score-num">0</span><span class="target-num">/ <span id="target-me">25</span></span></div>
+    </div>
+
+    <!-- 自分と相手の枠の間にショットクロックを配置 -->
+    <div id="timer-container" class="timer-container">
+      <div class="timer-header"><span>SHOT CLOCK</span><span id="timer-text">40s</span></div>
+      <div class="timer-bar-bg"><div id="timer-bar" class="timer-bar-fill"></div></div>
+    </div>
+
+    <div id="card-opp" class="player-card">
+      <div class="player-info">
+        <div id="role-opp" class="player-role">後攻（黄球）</div>
+        <div id="name-opp" class="player-name">相手</div>
+        <div class="player-meta">AVE: <span id="ave-opp">0.000</span> / HR: <span id="hr-opp">0</span> / 達成: <span id="pct-opp">0%</span></div>
+        <div class="ext-dots" id="ext-dots-opp"></div>
+      </div>
+      <div id="ball-opp" class="ball ball-yellow"><span id="score-opp" class="score-num">0</span><span class="target-num">/ <span id="target-opp">20</span></span></div>
+    </div>
+  </div>
+  <div class="controls">
+    <button type="button" id="btn-score" class="btn btn-score">＋ 1 点</button>
+    <button type="button" id="btn-switch" class="btn btn-switch">交代（ミス）</button>
+    <button type="button" id="btn-ext" class="btn btn-ext">⏱ 延長 (+<span id="ext-sec-label">40</span>秒)</button>
+    <button type="button" id="btn-undo" class="btn btn-sub">↩ 1点戻す</button>
+    <button type="button" id="btn-reset-timer" class="btn btn-sub">🔄 タイマーリセット</button>
+  </div>
+</div>
+
+<div id="stats-screen" class="screen">
+  <div class="header-info" style="margin-bottom:10px">
+    <span style="color:#4ade80;font-size:1.15rem">📊 <span id="stats-player-name">自分</span>の戦績</span>
+    <div style="display:flex;gap:8px">
+      <button type="button" id="btn-clear-stats" class="btn-danger-clear">🗑️ クリア</button>
+      <button type="button" id="btn-close-stats" class="btn btn-sub" style="padding:6px 14px">戻る</button>
+    </div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">通算試合 / 勝率</div><div class="stat-val" id="stat-winrate">0戦 (0%)</div></div>
+    <div class="stat-card"><div class="stat-label">通算アベレージ</div><div class="stat-val" id="stat-ave">0.000</div></div>
+    <div class="stat-card"><div class="stat-label">平均達成率</div><div class="stat-val" id="stat-avg-pct">0.0%</div></div>
+    <div class="stat-card"><div class="stat-label">最高ハイラン (HR)</div><div class="stat-val" id="stat-max-hr">0</div></div>
+  </div>
+  <div class="box-title">最近の対戦履歴（最新20件）</div>
+  <div id="history-list" class="history-list"></div>
+</div>
+
+<div id="result-overlay" class="result-overlay">
+  <div id="result-banner-box" style="text-align:center;width:100%">
+    <div id="result-main-text" class="win-text">WIN</div>
+    <div id="result-detail-text" class="result-sub">達成率: 100.0% vs 80.0%</div>
+    <div class="tap-hint">👆 画面をタップして次へ</div>
+  </div>
+  <div id="post-match-actions" class="post-match-actions">
+    <div style="text-align:center;font-size:1.3rem;font-weight:900;margin-bottom:6px">試合を続けますか？</div>
+    <button type="button" id="btn-continue-match" class="btn btn-cont">🔄 続ける（延長戦へ）</button>
+    <button type="button" id="btn-finish-match" class="btn btn-end-save">🏁 終了（戦績を保存）</button>
+  </div>
+</div>
+<script>
+const showScreen = id => {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+};
+let db = null, myRole = 'host', currentRoomId = null, roomUnsubscribe = null, roomData = null;
+let timerInterval = null, timeLeft = 40, maxTime = 40, lastSyncTimerStamp = 0, beeped10 = false, lastBeepSec = -1, audioCtx = null, lastOverlayStatus = '';
+
+function playBeep(f = 880, d = 0.15) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + d);
+  } catch (e) {}
+}
+function speakRunCount(run) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel(); // 連続タップ時に前の声をすぐ止める
+    const words = ['', 'ひとつ！', 'ふたつ！', 'みっつ！', 'よっつ！', 'いつつ！', 'むっつ！', 'ななつ！', 'やっつ！', 'ここのつ！', 'とお！'];
+    const text = run <= 10 ? words[run] : `${run}点！`;
+    const uttr = new SpeechSynthesisUtterance(text);
+    uttr.lang = 'ja-JP';
+    uttr.rate = 1.25;  // 少しテンポよくハキハキ喋る
+    uttr.pitch = 1.1;  // 少し明るめの声
+    window.speechSynthesis.speak(uttr);
+  } catch (e) {}
+}
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = res;
+    s.onerror = () => rej(new Error('Firebase読込失敗'));
+    document.head.appendChild(s);
+  });
+}
+
+async function initFirebase() {
+  try {
+    const d1 = "https:" + "//www." + "gstatic" + ".com/";
+    const d2 = "firebase" + "js/" + "10.12.2/";
+    await loadScript(d1 + d2 + "firebase-app-compat.js");
+    await loadScript(d1 + d2 + "firebase-firestore-compat.js");
+    if (!firebase.apps.length) {
+      firebase.initializeApp({
+        apiKey: "AIzaSyDXrm1amZx48JZxDlDb5yf_zFtsuq9Z3gw",
+        authDomain: "dai-3c." + "firebase" + "app.com",
+        projectId: "dai-3c",
+        storageBucket: "dai-3c." + "firebase" + "storage.app",
+        messagingSenderId: "105329178081",
+        appId: "1:105329178081:web:7b277122d055fe51114ea0"
+      });
+    }
+    db = firebase.firestore();
+    const saved = localStorage.getItem('3c_my_name') || '小平';
+    document.getElementById('my-name').value = saved;
+    loadCloudHandicap(saved);
+  } catch (e) {
+    alert('⚠️ 接続エラー: ' + e.message);
+  }
+}
+
+async function loadCloudHandicap(n) {
+  if (!db || !n) return;
+  try {
+    const d = await db.collection('players').doc(n).get();
+    if (d.exists && d.data().target) document.getElementById('my-target').value = d.data().target;
+  } catch (e) {}
+}
+
+async function saveProfile() {
+  if (!db) return alert('未接続です');
+  const n = document.getElementById('my-name').value.trim();
+  const t = parseInt(document.getElementById('my-target').value, 10) || 20;
+  if (!n) return alert('名前を入力してください');
+  localStorage.setItem('3c_my_name', n);
+  try {
+    await db.collection('players').doc(n).set({ name: n, target: t, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    alert(`✅ 「${n}」の持ち点（${t}点）を保存しました！`);
+  } catch (e) {
+    alert('保存エラー: ' + e.message);
+  }
+}
+async function createRoom() {
+  if (!db) return alert('未接続です');
+  try {
+    const n = document.getElementById('my-name').value.trim() || 'ホスト';
+    const t = parseInt(document.getElementById('my-target').value, 10) || 20;
+    localStorage.setItem('3c_my_name', n);
+    await db.collection('players').doc(n).set({ name: n, target: t }, { merge: true });
+    const rid = Math.floor(1000 + Math.random() * 9000).toString();
+    const tl = parseInt(document.getElementById('time-limit').value, 10);
+    const ec = parseInt(document.getElementById('ext-count').value, 10);
+    myRole = 'host'; currentRoomId = rid;
+    await db.collection('rooms').doc(rid).set({
+      status: 'waiting', overtime: false, timeLimit: tl, extCount: ec,
+      firstRole: 'host', turnRole: 'host', inning: 1, currentRun: 0,
+      timerStamp: Date.now(), timerExtra: 0,
+      host: { name: n, target: t, score: 0, hr: 0, extLeft: ec }, guest: null
+    });
+    listenRoom(rid);
+    showScreen('waiting-screen');
+  } catch (e) {
+    alert('作成エラー: ' + e.message);
+  }
+}
+
+async function joinRoom() {
+  if (!db) return alert('未接続です');
+  try {
+    const rid = document.getElementById('join-room-id').value.trim();
+    if (rid.length !== 4) return alert('4桁の番号を入力してください');
+    const n = document.getElementById('my-name').value.trim() || 'ゲスト';
+    const t = parseInt(document.getElementById('my-target').value, 10) || 20;
+    localStorage.setItem('3c_my_name', n);
+    await db.collection('players').doc(n).set({ name: n, target: t }, { merge: true });
+    const ref = db.collection('rooms').doc(rid), snap = await ref.get();
+    if (!snap.exists) return alert('部屋が見つかりません');
+    myRole = 'guest'; currentRoomId = rid;
+    await ref.update({ guest: { name: n, target: t, score: 0, hr: 0, extLeft: snap.data().extCount } });
+    listenRoom(rid);
+    showScreen('waiting-screen');
+  } catch (e) {
+    alert('入室エラー: ' + e.message);
+  }
+}
+
+function listenRoom(rid) {
+  if (roomUnsubscribe) roomUnsubscribe();
+  roomUnsubscribe = db.collection('rooms').doc(rid).onSnapshot(doc => {
+    if (!doc.exists) return;
+    roomData = doc.data();
+    if (roomData.status === 'waiting') {
+      updateWaitingUI();
+    } else if (roomData.status === 'playing' || roomData.status === 'judging') {
+      if (!document.getElementById('game-screen').classList.contains('active')) {
+        showScreen('game-screen');
+        playBeep(440, 0.05);
+      }
+      updateGameUI();
+      if (roomData.status === 'judging' && lastOverlayStatus !== 'judging') {
+        lastOverlayStatus = 'judging';
+        showJudgmentOverlay();
+      } else if (roomData.status === 'playing') {
+        lastOverlayStatus = 'playing';
+        document.getElementById('result-overlay').classList.remove('active');
+      }
+    } else if (roomData.status === 'finished') {
+      clearInterval(timerInterval);
+      document.getElementById('result-overlay').classList.remove('active');
+      alert('試合終了！戦績を保存しました');
+      leaveRoom();
+    }
+  });
+}
+
+function updateWaitingUI() {
+  document.getElementById('display-room-id').textContent = currentRoomId;
+  const me = myRole === 'host' ? roomData.host : roomData.guest;
+  const opp = myRole === 'host' ? roomData.guest : roomData.host;
+  document.getElementById('wait-p1').textContent = `あなた: ${me.name}（持ち点 ${me.target}）`;
+  document.getElementById('wait-p2').textContent = opp ? `対戦相手: ${opp.name}（持ち点 ${opp.target}）` : '対戦相手: 入室待ち...';
+  document.getElementById('banking-controls').style.display = myRole === 'host' ? 'flex' : 'none';
+  document.getElementById('guest-wait-msg').style.display = myRole === 'host' ? 'none' : 'block';
+}
+
+async function startMatch(meFirst) {
+  if (!roomData.guest) {
+    if (!confirm('1人でテスト開始しますか？')) return;
+    await db.collection('rooms').doc(currentRoomId).update({
+      guest: { name: '対戦相手', target: 20, score: 0, hr: 0, extLeft: roomData.extCount }
+    });
+  }
+  const fr = meFirst ? 'host' : 'guest';
+  await db.collection('rooms').doc(currentRoomId).update({
+    status: 'playing', overtime: false, firstRole: fr, turnRole: fr,
+    inning: 1, currentRun: 0, timerStamp: Date.now(), timerExtra: 0
+  });
+}
+function updateGameUI() {
+  const mk = myRole, ok = myRole === 'host' ? 'guest' : 'host';
+  document.getElementById('inning-num').textContent = roomData.inning;
+  document.getElementById('ext-sec-label').textContent = roomData.timeLimit;
+  const tc = document.getElementById('timer-container'), be = document.getElementById('btn-ext');
+  if (roomData.timeLimit === 0) {
+    tc.classList.add('hidden');
+    document.getElementById('rule-display').textContent = '時間制限なし';
+    be.style.display = 'none';
+  } else {
+    tc.classList.remove('hidden');
+    document.getElementById('rule-display').textContent = `${roomData.timeLimit}秒ルール`;
+    be.style.display = 'block';
+  }
+  renderCard('me', roomData[mk], mk === roomData.firstRole, roomData.turnRole === mk);
+  renderCard('opp', roomData[ok], ok === roomData.firstRole, roomData.turnRole === ok);
+  be.disabled = roomData[roomData.turnRole].extLeft <= 0;
+  if (roomData.timeLimit > 0 && roomData.timerStamp !== lastSyncTimerStamp) {
+    lastSyncTimerStamp = roomData.timerStamp;
+    startLocalTimer(roomData.timeLimit + (roomData.timerExtra || 0), roomData.timerStamp);
+  }
+}
+
+function renderCard(pr, p, isF, isT) {
+  document.getElementById(`card-${pr}`).classList.toggle('active-turn', isT);
+  document.getElementById(`name-${pr}`).textContent = p.name;
+  document.getElementById(`score-${pr}`).textContent = p.score;
+  document.getElementById(`target-${pr}`).textContent = p.target;
+  document.getElementById(`hr-${pr}`).textContent = p.hr;
+  document.getElementById(`ball-${pr}`).className = isF ? 'ball ball-white' : 'ball ball-yellow';
+  document.getElementById(`role-${pr}`).textContent = isF ? '⚪️ 先攻（白球）' : '🟡 後攻（黄球）';
+  const pl = isF ? roomData.inning : (isT ? roomData.inning : roomData.inning - 1);
+  document.getElementById(`ave-${pr}`).textContent = pl > 0 ? (p.score / pl).toFixed(3) : '0.000';
+  const pct = p.target > 0 ? Math.min(100, (p.score / p.target) * 100).toFixed(1) : '0.0';
+  document.getElementById(`pct-${pr}`).textContent = pct + '%';
+  const dots = document.getElementById(`ext-dots-${pr}`);
+  if (roomData.timeLimit === 0) {
+    dots.innerHTML = '';
+  } else {
+    let h = '延長: ';
+    for (let i = 0; i < roomData.extCount; i++) {
+      h += `<span class="dot ${i < p.extLeft ? '' : 'used'}"></span>`;
+    }
+    dots.innerHTML = h;
+  }
+}
+
+async function addPoint() {
+  const k = roomData.turnRole, p = { ...roomData[k] };
+  p.score++;
+  const nr = roomData.currentRun + 1;
+  if (nr > p.hr) p.hr = nr;
+  speakRunCount(nr);
+  const upd = { [k]: p, currentRun: nr, timerStamp: Date.now(), timerExtra: 0 };
+  if (p.score >= p.target) upd.status = 'judging';
+  await db.collection('rooms').doc(currentRoomId).update(upd);
+}
+
+async function undoPoint() {
+  const k = roomData.turnRole, p = { ...roomData[k] };
+  if (p.score <= 0) return;
+  p.score--;
+  await db.collection('rooms').doc(currentRoomId).update({ [k]: p, currentRun: Math.max(0, roomData.currentRun - 1) });
+}
+
+async function switchTurn() {
+  const sec = roomData.firstRole === 'host' ? 'guest' : 'host';
+  const isEndOfInning = (roomData.turnRole === sec);
+  const ni = isEndOfInning ? roomData.inning + 1 : roomData.inning;
+  playBeep(660, 0.08);
+  const upd = {
+    turnRole: roomData.turnRole === 'host' ? 'guest' : 'host',
+    inning: ni, currentRun: 0, timerStamp: Date.now(), timerExtra: 0
+  };
+  if (isEndOfInning && roomData.inning >= 25 && !roomData.overtime) {
+    upd.inning = 25;
+    upd.status = 'judging';
+  }
+  await db.collection('rooms').doc(currentRoomId).update(upd);
+}
+
+function showJudgmentOverlay() {
+  clearInterval(timerInterval);
+  const mk = myRole, ok = myRole === 'host' ? 'guest' : 'host';
+  const me = roomData[mk], opp = roomData[ok];
+  const mePct = me.target > 0 ? (me.score / me.target) * 100 : 0;
+  const oppPct = opp.target > 0 ? (opp.score / opp.target) * 100 : 0;
+  const mainEl = document.getElementById('result-main-text');
+  const detailEl = document.getElementById('result-detail-text');
+  if (mePct > oppPct) {
+    mainEl.textContent = 'WIN';
+    mainEl.className = 'win-text';
+    playBeep(1046, 0.3);
+  } else if (mePct < oppPct) {
+    mainEl.textContent = 'LOSE';
+    mainEl.className = 'lose-text';
+    playBeep(440, 0.4);
+  } else {
+    mainEl.textContent = 'DRAW';
+    mainEl.className = 'lose-text';
+  }
+  detailEl.textContent = `達成率: ${me.name} ${mePct.toFixed(1)}% vs ${opp.name} ${oppPct.toFixed(1)}%`;
+  document.getElementById('result-banner-box').style.display = 'block';
+  document.getElementById('post-match-actions').classList.remove('active');
+  document.getElementById('result-overlay').classList.add('active');
+}
+
+async function continueMatch() {
+  await db.collection('rooms').doc(currentRoomId).update({
+    status: 'playing', overtime: true, inning: roomData.inning + 1, timerStamp: Date.now(), timerExtra: 0
+  });
+}
+async function useExtension() {
+  if (roomData.timeLimit === 0) return;
+  const k = roomData.turnRole, p = { ...roomData[k] };
+  if (p.extLeft <= 0) return;
+  p.extLeft--;
+  playBeep(1046, 0.15);
+  await db.collection('rooms').doc(currentRoomId).update({ [k]: p, timerStamp: Date.now(), timerExtra: Math.ceil(timeLeft) });
+}
+
+async function resetTimerSync() {
+  if (roomData.timeLimit > 0) {
+    await db.collection('rooms').doc(currentRoomId).update({ timerStamp: Date.now(), timerExtra: 0 });
+  }
+}
+
+function startLocalTimer(dur, st) {
+  clearInterval(timerInterval);
+  maxTime = dur; beeped10 = false; lastBeepSec = -1;
+  timerInterval = setInterval(() => {
+    timeLeft = Math.max(0, dur - (Date.now() - st) / 1000);
+    const bar = document.getElementById('timer-bar'), txt = document.getElementById('timer-text');
+    bar.style.width = Math.max(0, (timeLeft / maxTime) * 100) + '%';
+    txt.textContent = Math.ceil(timeLeft) + 's';
+    bar.classList.toggle('danger', timeLeft <= 10);
+    txt.classList.toggle('danger', timeLeft <= 10);
+    if (timeLeft <= 0) { clearInterval(timerInterval); playBeep(523, 0.6); return; }
+    const sc = Math.ceil(timeLeft);
+    if (sc === 10 && !beeped10) { beeped10 = true; playBeep(880, 0.25); }
+    if (sc <= 5 && sc >= 1 && sc !== lastBeepSec) { lastBeepSec = sc; playBeep(1174, 0.15); }
+  }, 100);
+}
+
+async function finishAndSaveMatch() {
+  if (!roomData) return;
+  const h = roomData.host, g = roomData.guest || { name: '相手', target: 20, score: 0, hr: 0 }, inn = roomData.inning;
+  const hPct = h.target > 0 ? (h.score / h.target) * 100 : 0;
+  const gPct = g.target > 0 ? (g.score / g.target) * 100 : 0;
+  await db.collection('matches').add({
+    date: new Date().toLocaleDateString('ja-JP'),
+    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+    players: [h.name, g.name],
+    host: { name: h.name, score: h.score, target: h.target, pct: Number(hPct.toFixed(1)), hr: h.hr, innings: inn, win: hPct > gPct },
+    guest: { name: g.name, score: g.score, target: g.target, pct: Number(gPct.toFixed(1)), hr: g.hr, innings: inn, win: gPct > hPct }
+  });
+  await db.collection('rooms').doc(currentRoomId).update({ status: 'finished' });
+}
+
+function leaveRoom() {
+  if (roomUnsubscribe) roomUnsubscribe();
+  clearInterval(timerInterval);
+  currentRoomId = null; roomData = null; lastOverlayStatus = '';
+  document.getElementById('result-overlay').classList.remove('active');
+  showScreen('lobby-screen');
+}
+
+async function openStatsScreen() {
+  const mn = document.getElementById('my-name').value.trim() || '小平';
+  document.getElementById('stats-player-name').textContent = mn;
+  showScreen('stats-screen');
+  if (!db) return;
+  const list = document.getElementById('history-list');
+  list.innerHTML = '<div style="text-align:center;color:#94a3b8;margin-top:20px">集計中...</div>';
+  try {
+    const snap = await db.collection('matches').where('players', 'array-contains', mn).limit(50).get();
+    if (snap.empty) {
+      document.getElementById('stat-winrate').textContent = '0戦 (0%)';
+      document.getElementById('stat-ave').textContent = '0.000';
+      document.getElementById('stat-avg-pct').textContent = '0.0%';
+      document.getElementById('stat-max-hr').textContent = '0';
+      list.innerHTML = '<div style="text-align:center;color:#94a3b8;margin-top:20px">まだ対戦履歴がありません</div>';
+      return;
+    }
+    let ms = [];
+    snap.forEach(d => ms.push(d.data()));
+    ms.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+    let tg = 0, tw = 0, tp = 0, ti = 0, mhr = 0, sumPct = 0, html = '';
+    ms.forEach(m => {
+      const isH = m.host.name === mn, me = isH ? m.host : m.guest, opp = isH ? m.guest : m.host;
+      tg++; if (me.win) tw++; tp += me.score; ti += me.innings; if (me.hr > mhr) mhr = me.hr;
+      const gave = me.innings > 0 ? me.score / me.innings : 0;
+      const mpct = me.pct !== undefined ? me.pct : (me.target > 0 ? Number(((me.score / me.target) * 100).toFixed(1)) : 0);
+      sumPct += mpct;
+      html += `<div class="history-item ${me.win ? 'win' : 'lose'}"><div class="hist-top"><span>${m.date}</span><span>${me.win ? '🏆 WIN' : 'LOSE'}</span></div><div class="hist-main"><span>vs ${opp.name}</span><span>${me.score}/${me.target} - ${opp.score}/${opp.target}</span></div><div class="hist-sub">${me.innings}イニング | 達成率: ${mpct}% | AVE: ${gave.toFixed(3)} | HR: ${me.hr}</div></div>`;
+    });
+    document.getElementById('stat-winrate').textContent = `${tg}戦 (${tg > 0 ? Math.round(tw / tg * 100) : 0}%)`;
+    document.getElementById('stat-ave').textContent = ti > 0 ? (tp / ti).toFixed(3) : '0.000';
+    document.getElementById('stat-avg-pct').textContent = tg > 0 ? (sumPct / tg).toFixed(1) + '%' : '0.0%';
+    document.getElementById('stat-max-hr').textContent = mhr;
+    list.innerHTML = html;
+  } catch (e) {
+    list.innerHTML = `<div style="color:#ef4444">エラー: ${e.message}</div>`;
+  }
+}
+
+async function clearStats() {
+  if (!db) return alert('未接続です');
+  const mn = document.getElementById('my-name').value.trim() || '小平';
+  if (!confirm(`⚠️ 「${mn}」のすべての対戦履歴と戦績を完全に削除（クリア）しますか？\n※この操作は取り消せません。`)) return;
+  try {
+    const snap = await db.collection('matches').where('players', 'array-contains', mn).get();
+    const promises = [];
+    snap.forEach(doc => promises.push(doc.ref.delete()));
+    await Promise.all(promises);
+    alert('🗑️ 戦績をすべてクリアしました！');
+    openStatsScreen();
+  } catch (e) {
+    alert('クリアエラー: ' + e.message);
+  }
+}
+
+document.getElementById('result-banner-box').addEventListener('click', () => {
+  document.getElementById('result-banner-box').style.display = 'none';
+  document.getElementById('post-match-actions').classList.add('active');
+});
+document.getElementById('btn-continue-match').addEventListener('click', continueMatch);
+document.getElementById('btn-finish-match').addEventListener('click', finishAndSaveMatch);
+document.getElementById('my-name').addEventListener('change', e => loadCloudHandicap(e.target.value.trim()));
+document.getElementById('btn-save-profile').addEventListener('click', saveProfile);
+document.getElementById('btn-create-room').addEventListener('click', createRoom);
+document.getElementById('btn-join-room').addEventListener('click', joinRoom);
+document.getElementById('btn-cancel-room').addEventListener('click', leaveRoom);
+document.getElementById('btn-start-me').addEventListener('click', () => startMatch(true));
+document.getElementById('btn-start-opp').addEventListener('click', () => startMatch(false));
+document.getElementById('btn-score').addEventListener('click', addPoint);
+document.getElementById('btn-switch').addEventListener('click', switchTurn);
+document.getElementById('btn-ext').addEventListener('click', useExtension);
+document.getElementById('btn-undo').addEventListener('click', undoPoint);
+document.getElementById('btn-reset-timer').addEventListener('click', resetTimerSync);
+// 自分の枠をタップしたときの動き
+document.getElementById('card-me').addEventListener('click', () => {
+  if (!roomData || roomData.status !== 'playing') return;
+  if (roomData.turnRole === myRole) {
+    addPoint();   // 自分の番なら +1点！
+  } else {
+    switchTurn(); // 相手の番なら 自分へ交代！
+  }
+});
+
+// 相手の枠をタップしたときの動き
+document.getElementById('card-opp').addEventListener('click', () => {
+  if (!roomData || roomData.status !== 'playing') return;
+  const oppRole = myRole === 'host' ? 'guest' : 'host';
+  if (roomData.turnRole === oppRole) {
+    addPoint();   // 相手の番のときに相手の枠をタップしても +1点！
+  } else {
+    switchTurn(); // 自分の番のときに相手の枠をタップしたら 相手へ交代！
+  }
+});
+document.getElementById('btn-quit').addEventListener('click', () => { if (confirm('試合を終了して戦績を保存しますか？')) finishAndSaveMatch(); });
+document.getElementById('btn-open-stats').addEventListener('click', openStatsScreen);
+document.getElementById('btn-close-stats').addEventListener('click', () => showScreen('lobby-screen'));
+document.getElementById('btn-clear-stats').addEventListener('click', clearStats);
+initFirebase();
+</script>
+</body>
+</html>
